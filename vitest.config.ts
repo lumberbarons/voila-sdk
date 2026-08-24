@@ -24,6 +24,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],
+      include: ["packages/*/src/**/*.ts"],
       exclude: [
         "node_modules/",
         "scripts/",
@@ -31,8 +32,10 @@ export default defineConfig({
         "packages/*/test/",
         "**/*.test.ts",
         "**/*.config.ts",
-        "packages/*/src/index.ts",
-        "packages/*/src/bin.ts"
+        // CLI process entry point immediately performs process I/O; runCli wiring is covered through cli tests.
+        "packages/voila-cli/src/bin.ts",
+        // MCP process entry point immediately starts stdio I/O; server wiring is covered through stdio integration tests.
+        "packages/voila-mcp/src/bin.ts"
       ],
       skipFull: true,
       thresholds: coverageThresholds
