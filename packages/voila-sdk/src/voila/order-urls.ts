@@ -13,55 +13,58 @@ const COMPLETED_ORDERS_GRAPHQL_PATH = "/graphql"
 const ORDER_PATH_PREFIX = "/api/order/v6/orders/"
 
 export const COMPLETED_ORDERS_QUERY = `query GetCompletedOrders($first: Int!, $after: String) {
-  completedOrders(first: $first, after: $after) {
-    retentionPeriod
-    pageInfo {
-      endCursor
-      hasNextPage
-    }
-    edges {
-      node {
-        orderId
-        status
-        region {
-          retailerRegionId
-          regionId
-        }
-        prices {
-          total {
-            currency
-            amount
-          }
-        }
-        recurringOrderDefinition {
-          name
-        }
-        slot {
+  customer {
+    ordersCompleted(first: $first, after: $after) {
+      retentionPeriod
+      pageInfo {
+        endCursor
+        hasNextPage
+      }
+      edges {
+        node {
           __typename
-          ... on InternalOrderSlot {
-            start
-            end
-            type
-            shippingGroupType
-            carrier {
-              carrierId
+          orderId
+          status
+          region {
+            retailerRegionId
+            regionId
+          }
+          prices {
+            total {
+              currency
+              amount
             }
-            externalLocker {
-              externalLockerId
+          }
+          slot {
+            timeWindow {
+              start
+              end
+              timeZone
             }
-            deliveryDestination {
-              deliveryMethod
+          }
+          delivery {
+            __typename
+            deliveryMethod
+            destination {
               name
-              address {
-                timeZone
+            }
+            ... on HomeDelivery {
+              carrier {
+                carrierId
+              }
+              externalLocker {
+                externalLockerId
               }
             }
           }
-          ... on ImportedOrderSlot {
-            start
-            end
-            name
-            timeZone
+          ... on InternalOrder {
+            recurringOrderDefinition {
+              name
+            }
+            slot {
+              type
+              shippingGroupType
+            }
           }
         }
       }

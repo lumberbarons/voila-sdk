@@ -33,17 +33,39 @@ const categoryProductsResponseSchemaMismatch = (): CategoryProductsResponseNorma
   message: "Voila category products response does not match the SDK schema"
 })
 
+const projectCategory = ({
+  categoryId,
+  name,
+  retailerCategoryId
+}: CategoryProductPageResponse["additionalPageInfo"]["currentCategory"]) => ({
+  categoryId,
+  ...(name === undefined ? {} : { name }),
+  retailerCategoryId
+})
+
+const projectFilters = (filters: CategoryProductPageResponse["additionalPageInfo"]["filters"]) =>
+  (filters ?? []).map((filter) => ({
+    id: filter.filterId,
+    label: filter.label,
+    options: filter.attributes.map(({ filterAttributeId, ...option }) => ({ ...option, id: filterAttributeId }))
+  }))
+
 export const normalizeCategoryProductsResponse = (
   response: CategoryProductPageResponse
 ): Result.Result<NormalizedCategoryProductsResult, CategoryProductsResponseNormalizationError> => {
+  const { currentCategory, filters } = response.additionalPageInfo
+
   return Result.flatMap(
     Result.mapError(normalizeSearchResponse(response), categoryProductsResponseSchemaMismatch),
     (searchResult) =>
       Result.mapError(
         parseUnknown(NormalizedCategoryProductsResultSchema, {
-          category: response.category,
-          filters: response.filters ?? [],
-          pagination: searchResult.pagination,
+          category: projectCategory(currentCategory),
+          filters: projectFilters(filters),
+          pagination: {
+            ...(currentCategory.productCount === undefined ? {} : { totalProducts: currentCategory.productCount }),
+            ...searchResult.pagination
+          },
           products: searchResult.products
         }),
         categoryProductsResponseSchemaMismatch

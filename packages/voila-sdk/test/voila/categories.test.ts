@@ -325,3 +325,18 @@ describe("category tree normalization", () => {
     }
   })
 })
+
+describe("category names", () => {
+  it("trims surrounding whitespace instead of rejecting the homepage", () => {
+    const store = assertDecodeSuccess(
+      RawCategoryStoreSchema,
+      storeOf([{ ...validEntry, name: "CLEARANCE " }], [validEntry.id])
+    )
+
+    expect(normalizeCategoryStore(store)[0]?.name).toBe("CLEARANCE")
+  })
+
+  it("still rejects a name that is only whitespace", () => {
+    assertDecodeFailure(RawCategoryStoreSchema, storeOf([{ ...validEntry, name: "  " }], [validEntry.id]))
+  })
+})

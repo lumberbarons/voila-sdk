@@ -171,7 +171,9 @@ describe("getCategoryProducts", () => {
     const fake = respondingTransport(
       makeCategoryResponse(
         JSON.stringify({
-          category: { categoryId: "category-id", retailerCategoryId: "retailer-category-id" },
+          additionalPageInfo: {
+            currentCategory: { categoryId: "category-id", retailerCategoryId: "retailer-category-id" }
+          },
           productGroups: [{ products: [{ available: true }], type: "standard" }]
         })
       )

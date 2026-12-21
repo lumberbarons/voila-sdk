@@ -23,6 +23,7 @@ import {
 import { makeDiscountedProductsRequest, type DiscountedProductsRequestError } from "./discount-urls.js"
 import type { VoilaJsonResult, VoilaSdkError } from "./http-client.js"
 import { requestVoilaJson } from "./http-client.js"
+import { responsePageToken } from "./page-token.js"
 import type { CookieJarPort } from "./session-snapshot.js"
 import type { VoilaTransport } from "./transport.js"
 
@@ -209,25 +210,28 @@ export const parseDiscountedProductsResponse = (
   Result.flatMap(
     Result.mapError(parseUnknown(PromotionProductsResponseSchema, input), discountedProductsResponseSchemaMismatch),
     (response) =>
-      Result.flatMap(
-        response.nextPageToken === undefined
-          ? Result.succeed<PageToken | undefined>(undefined)
-          : Result.mapError(
-              parseUnknown(PageTokenSchema, response.nextPageToken),
-              discountedProductsResponseSchemaMismatch
-            ),
-        (nextPageToken) =>
-          Result.mapError(
-            parseUnknown(
-              NormalizedDiscountedProductsResultSchema,
-              normalizeDiscountedProductsResponse(response, requestInput, {
-                ...makeScanMetadata(requestInput, 1, 1, nextPageToken)
-              })
-            ),
-            discountedProductsResponseSchemaMismatch
-          )
+      Result.flatMap(parseResponsePageToken(response), (nextPageToken) =>
+        Result.mapError(
+          parseUnknown(
+            NormalizedDiscountedProductsResultSchema,
+            normalizeDiscountedProductsResponse(response, requestInput, {
+              ...makeScanMetadata(requestInput, 1, 1, nextPageToken)
+            })
+          ),
+          discountedProductsResponseSchemaMismatch
+        )
       )
   )
+
+const parseResponsePageToken = (
+  response: PromotionProductsResponse
+): Result.Result<PageToken | undefined, DiscountedProductsResponseNormalizationError> => {
+  const pageToken = responsePageToken(response)
+
+  return pageToken === undefined
+    ? Result.succeed(undefined)
+    : Result.mapError(parseUnknown(PageTokenSchema, pageToken), discountedProductsResponseSchemaMismatch)
+}
 
 const makePageInput = (input: DiscountedProductsInput, pageToken: PageToken | undefined): unknown => ({
   ...input,
@@ -293,30 +297,20 @@ const scanNextPage = (
 ): Effect.Effect<DiscountScanState, GetDiscountedProductsError, VoilaTransport> =>
   Effect.flatMap(Effect.fromResult(makeDiscountedProductsRequest(makePageInput(input, state.pageToken))), (request) =>
     Effect.flatMap(requestVoilaJson(PromotionProductsResponseSchema, state.session, request, cookieJarPort), (page) =>
-      Effect.map(
-        Effect.fromResult(
-          page.value.nextPageToken === undefined
-            ? Result.succeed<PageToken | undefined>(undefined)
-            : Result.mapError(
-                parseUnknown(PageTokenSchema, page.value.nextPageToken),
-                discountedProductsResponseSchemaMismatch
-              )
-        ),
-        (pageToken) => {
-          const response = {
-            ...page.value,
-            productGroups: [...state.response.productGroups, ...page.value.productGroups]
-          }
-
-          return {
-            done: pageToken === undefined || normalizeResponseProducts(response, input).length >= input.pageSize,
-            pageToken,
-            pagesScanned: state.pagesScanned + 1,
-            response,
-            session: page.session
-          }
+      Effect.map(Effect.fromResult(parseResponsePageToken(page.value)), (pageToken) => {
+        const response = {
+          ...page.value,
+          productGroups: [...state.response.productGroups, ...page.value.productGroups]
         }
-      )
+
+        return {
+          done: pageToken === undefined || normalizeResponseProducts(response, input).length >= input.pageSize,
+          pageToken,
+          pagesScanned: state.pagesScanned + 1,
+          response,
+          session: page.session
+        }
+      })
     )
   )
 

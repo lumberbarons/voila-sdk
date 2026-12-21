@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 
+import { DisplayNameSchema } from "./category.js"
 import { CategoryIdSchema, PageTokenSchema, RetailerCategoryIdSchema } from "./identifiers.js"
 import { NormalizedSearchProductSchema, ProductSearchResponseSchema, SearchPaginationSchema } from "./product.js"
 
@@ -64,7 +65,8 @@ export type CategoryPageSummary = Schema.Schema.Type<typeof CategoryPageSummaryS
 
 export const CategoryPageFilterOptionSchema = Schema.Struct({
   count: Schema.optionalKey(NonNegativeIntegerSchema),
-  id: NonEmptyTrimmedStringSchema,
+  // brand options use the brand's own name as their ID, so it is kept verbatim
+  id: Schema.NonEmptyString,
   label: NonEmptyTrimmedStringSchema,
   selected: Schema.optionalKey(Schema.Boolean)
 })
@@ -79,10 +81,31 @@ export const CategoryPageFilterSchema = Schema.Struct({
 
 export type CategoryPageFilter = Schema.Schema.Type<typeof CategoryPageFilterSchema>
 
+const RawCurrentCategorySchema = Schema.Struct({
+  categoryId: NonEmptyTrimmedStringSchema,
+  name: Schema.optionalKey(DisplayNameSchema),
+  productCount: Schema.optionalKey(NonNegativeIntegerSchema),
+  retailerCategoryId: NonEmptyTrimmedStringSchema
+})
+
+const RawCategoryPageFilterSchema = Schema.Struct({
+  attributes: Schema.Array(
+    Schema.Struct({
+      filterAttributeId: Schema.NonEmptyString,
+      label: DisplayNameSchema,
+      selected: Schema.optionalKey(Schema.Boolean)
+    })
+  ),
+  filterId: NonEmptyTrimmedStringSchema,
+  label: DisplayNameSchema
+})
+
 export const CategoryProductPageResponseSchema = ProductSearchResponseSchema.pipe(
   Schema.fieldsAssign({
-    category: CategoryPageSummarySchema,
-    filters: Schema.optionalKey(Schema.Array(CategoryPageFilterSchema))
+    additionalPageInfo: Schema.Struct({
+      currentCategory: RawCurrentCategorySchema,
+      filters: Schema.optionalKey(Schema.Array(RawCategoryPageFilterSchema))
+    })
   })
 )
 

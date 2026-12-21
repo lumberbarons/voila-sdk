@@ -59,33 +59,38 @@ const deliveryEndFor = (orderId: string): string => {
 
 const completedOrders = (orderIds: ReadonlyArray<string> = ["order-a", "order-b"]) => ({
   data: {
-    completedOrders: {
-      edges: orderIds.map((orderId) => ({
-        node: {
-          orderId,
-          prices: { total: { amount: "10.00", currency: "CAD" } },
-          recurringOrderDefinition: null,
-          region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
-          slot: {
-            __typename: "ImportedOrderSlot",
-            end: deliveryEndFor(orderId),
-            name: "Home",
-            start: "2026-06-10T09:00:00-04:00",
-            timeZone: "America/Montreal"
-          },
-          status: "DELIVERED"
-        }
-      })),
-      pageInfo: { endCursor: "next-page", hasNextPage: true }
+    customer: {
+      ordersCompleted: {
+        edges: orderIds.map((orderId) => ({
+          node: {
+            orderId,
+            prices: { total: { amount: "10.00", currency: "CAD" } },
+            recurringOrderDefinition: null,
+            region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
+            delivery: { __typename: "HomeDelivery", deliveryMethod: "HOME_DELIVERY", destination: { name: "Home" } },
+            slot: {
+              timeWindow: {
+                end: deliveryEndFor(orderId),
+                start: "2026-06-10T09:00:00-04:00",
+                timeZone: "America/Montreal"
+              }
+            },
+            status: "DELIVERED"
+          }
+        })),
+        pageInfo: { endCursor: "next-page", hasNextPage: true }
+      }
     }
   }
 })
 
 const completedOrdersPage = (orderIds: ReadonlyArray<string>, hasNextPage: boolean, nextPageToken: string | null) => ({
   data: {
-    completedOrders: {
-      edges: completedOrders(orderIds).data.completedOrders.edges,
-      pageInfo: { endCursor: nextPageToken, hasNextPage }
+    customer: {
+      ordersCompleted: {
+        edges: completedOrders(orderIds).data.customer.ordersCompleted.edges,
+        pageInfo: { endCursor: nextPageToken, hasNextPage }
+      }
     }
   }
 })

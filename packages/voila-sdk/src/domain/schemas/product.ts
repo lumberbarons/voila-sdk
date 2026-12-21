@@ -73,7 +73,12 @@ export const NormalizedSearchResultSchema = Schema.Struct({
 
 export type NormalizedSearchResult = Schema.Schema.Type<typeof NormalizedSearchResultSchema>
 
+export const ResponsePageMetadataSchema = Schema.Struct({
+  nextPageToken: Schema.optionalKey(Schema.NullOr(Schema.String))
+})
+
 export const ProductSearchResponseSchema = Schema.Struct({
+  metadata: Schema.optionalKey(ResponsePageMetadataSchema),
   nextPageToken: Schema.optionalKey(Schema.String),
   productGroups: Schema.Array(ProductGroupSchema),
   totalProducts: Schema.optionalKey(NonNegativeIntegerSchema)

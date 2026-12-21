@@ -4,6 +4,7 @@ import { MoneySchema, UnitPriceSchema } from "./money.js"
 
 import { CategoryIdSchema, PageTokenSchema, QuerySchema, RetailerCategoryIdSchema } from "./identifiers.js"
 import { ProductUuidSchema } from "./cart.js"
+import { ResponsePageMetadataSchema } from "./product.js"
 
 import { withUnknownStringFields } from "./unknown-fields.js"
 
@@ -104,6 +105,7 @@ const NonNegativeIntegerSchema = Schema.Number.pipe(
 )
 
 export const PromotionProductsResponseSchema = Schema.Struct({
+  metadata: Schema.optionalKey(ResponsePageMetadataSchema),
   nextPageToken: Schema.optionalKey(Schema.String),
   productGroups: Schema.Array(RawPromotionProductGroupSchema),
   totalProducts: Schema.optionalKey(NonNegativeIntegerSchema)

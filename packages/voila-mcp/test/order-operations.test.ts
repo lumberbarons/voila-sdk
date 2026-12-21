@@ -24,26 +24,29 @@ const sampleMetadata = {
 
 const completedOrdersResponse = {
   data: {
-    completedOrders: {
-      edges: [
-        {
-          node: {
-            orderId: "sanitized-order-id-1",
-            prices: { total: { amount: "10.00", currency: "CAD" } },
-            recurringOrderDefinition: null,
-            region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
-            slot: {
-              __typename: "ImportedOrderSlot",
-              end: "2026-06-10T10:00:00-04:00",
-              name: "Home",
-              start: "2026-06-10T09:00:00-04:00",
-              timeZone: "America/Montreal"
-            },
-            status: "DELIVERED"
+    customer: {
+      ordersCompleted: {
+        edges: [
+          {
+            node: {
+              orderId: "sanitized-order-id-1",
+              prices: { total: { amount: "10.00", currency: "CAD" } },
+              recurringOrderDefinition: null,
+              region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
+              delivery: { __typename: "HomeDelivery", deliveryMethod: "HOME_DELIVERY", destination: { name: "Home" } },
+              slot: {
+                timeWindow: {
+                  end: "2026-06-10T10:00:00-04:00",
+                  start: "2026-06-10T09:00:00-04:00",
+                  timeZone: "America/Montreal"
+                }
+              },
+              status: "DELIVERED"
+            }
           }
-        }
-      ],
-      pageInfo: { endCursor: null, hasNextPage: false }
+        ],
+        pageInfo: { endCursor: null, hasNextPage: false }
+      }
     }
   }
 }

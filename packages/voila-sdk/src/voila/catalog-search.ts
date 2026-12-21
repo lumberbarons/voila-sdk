@@ -10,6 +10,7 @@ import {
 } from "../domain/schemas/index.js"
 import type { VoilaJsonResult, VoilaSdkError } from "./http-client.js"
 import { requestVoilaJson } from "./http-client.js"
+import { responsePageToken } from "./page-token.js"
 import type { CookieJarPort } from "./session-snapshot.js"
 import type { VoilaTransport } from "./transport.js"
 import type { SearchRequestError } from "./urls.js"
@@ -39,13 +40,17 @@ const projectGroupProducts = (group: ProductSearchResponse["productGroups"][numb
   }))
 }
 
-const projectSearchResponse = (response: ProductSearchResponse) => ({
-  pagination: {
-    ...(response.nextPageToken === undefined ? {} : { nextPageToken: response.nextPageToken }),
-    ...(response.totalProducts === undefined ? {} : { totalProducts: response.totalProducts })
-  },
-  products: response.productGroups.flatMap(projectGroupProducts)
-})
+const projectSearchResponse = (response: ProductSearchResponse) => {
+  const nextPageToken = responsePageToken(response)
+
+  return {
+    pagination: {
+      ...(nextPageToken === undefined ? {} : { nextPageToken }),
+      ...(response.totalProducts === undefined ? {} : { totalProducts: response.totalProducts })
+    },
+    products: response.productGroups.flatMap(projectGroupProducts)
+  }
+}
 
 export const normalizeSearchResponse = (
   response: ProductSearchResponse

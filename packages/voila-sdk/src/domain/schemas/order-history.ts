@@ -36,11 +36,14 @@ const RawOrderExternalLockerSchema = Schema.revealCodec(
   Schema.Struct({ externalLockerId: Schema.String }).pipe(withUnknownStringFields)
 )
 
-const RawOrderDeliveryDestinationSchema = Schema.revealCodec(
+const RawOrderDeliverySchema = Schema.revealCodec(
   Schema.Struct({
-    address: Schema.Struct({ timeZone: Schema.String }).pipe(withUnknownStringFields),
+    carrier: Schema.optionalKey(Schema.NullOr(RawOrderCarrierSchema)),
     deliveryMethod: Schema.String,
-    name: Schema.String
+    destination: Schema.optionalKey(
+      Schema.NullOr(Schema.Struct({ name: Schema.NullOr(Schema.String) }).pipe(withUnknownStringFields))
+    ),
+    externalLocker: Schema.optionalKey(Schema.NullOr(RawOrderExternalLockerSchema))
   }).pipe(withUnknownStringFields)
 )
 
@@ -50,42 +53,23 @@ export const RawCompletedOrdersGraphqlErrorSchema = Schema.revealCodec(
 
 export type RawCompletedOrdersGraphqlError = Schema.Schema.Type<typeof RawCompletedOrdersGraphqlErrorSchema>
 
-export const RawInternalCompletedOrderSlotSchema = Schema.revealCodec(
+// Only orders placed on Voila itself say what kind of slot they had. Orders
+// imported from elsewhere carry the time window alone.
+export const RawCompletedOrderSlotSchema = Schema.revealCodec(
   Schema.Struct({
-    __typename: Schema.Literal("InternalOrderSlot"),
-    carrier: Schema.optionalKey(Schema.NullOr(RawOrderCarrierSchema)),
-    deliveryDestination: RawOrderDeliveryDestinationSchema,
-    end: Schema.String,
-    externalLocker: Schema.optionalKey(Schema.NullOr(RawOrderExternalLockerSchema)),
-    shippingGroupType: Schema.optionalKey(Schema.String),
-    start: Schema.String,
-    type: Schema.String
+    shippingGroupType: Schema.optionalKey(Schema.NullOr(Schema.String)),
+    timeWindow: Schema.Struct({ end: Schema.String, start: Schema.String, timeZone: Schema.String }).pipe(
+      withUnknownStringFields
+    ),
+    type: Schema.optionalKey(Schema.NullOr(Schema.String))
   }).pipe(withUnknownStringFields)
 )
-
-export type RawInternalCompletedOrderSlot = Schema.Schema.Type<typeof RawInternalCompletedOrderSlotSchema>
-
-export const RawImportedCompletedOrderSlotSchema = Schema.revealCodec(
-  Schema.Struct({
-    __typename: Schema.Literal("ImportedOrderSlot"),
-    end: Schema.String,
-    name: Schema.String,
-    start: Schema.String,
-    timeZone: Schema.String
-  }).pipe(withUnknownStringFields)
-)
-
-export type RawImportedCompletedOrderSlot = Schema.Schema.Type<typeof RawImportedCompletedOrderSlotSchema>
-
-export const RawCompletedOrderSlotSchema = Schema.Union([
-  RawInternalCompletedOrderSlotSchema,
-  RawImportedCompletedOrderSlotSchema
-])
 
 export type RawCompletedOrderSlot = Schema.Schema.Type<typeof RawCompletedOrderSlotSchema>
 
 export const RawCompletedOrderNodeSchema = Schema.revealCodec(
   Schema.Struct({
+    delivery: RawOrderDeliverySchema,
     orderId: Schema.String,
     prices: Schema.Struct({ total: MoneySchema }).pipe(withUnknownStringFields),
     recurringOrderDefinition: Schema.optionalKey(
@@ -117,9 +101,13 @@ export const RawCompletedOrdersGraphqlResponseSchema = Schema.revealCodec(
   Schema.Struct({
     data: Schema.optionalKey(
       Schema.NullOr(
-        Schema.Struct({ completedOrders: Schema.NullOr(RawCompletedOrdersConnectionSchema) }).pipe(
-          withUnknownStringFields
-        )
+        Schema.Struct({
+          customer: Schema.NullOr(
+            Schema.Struct({ ordersCompleted: Schema.NullOr(RawCompletedOrdersConnectionSchema) }).pipe(
+              withUnknownStringFields
+            )
+          )
+        }).pipe(withUnknownStringFields)
       )
     ),
     errors: Schema.optionalKey(Schema.Array(RawCompletedOrdersGraphqlErrorSchema))
@@ -137,7 +125,7 @@ export const CompletedOrdersPaginationSchema = Schema.Struct({
 export type CompletedOrdersPagination = Schema.Schema.Type<typeof CompletedOrdersPaginationSchema>
 
 export const NormalizedCompletedOrderSchema = Schema.Struct({
-  addressNickName: Schema.String,
+  addressNickName: Schema.optionalKey(Schema.String),
   carrierId: Schema.optionalKey(Schema.String),
   dates: Schema.Struct({ deliveryEndDate: Schema.String, deliveryStartDate: Schema.String, timeZoneId: Schema.String }),
   deliveryMethod: Schema.String,

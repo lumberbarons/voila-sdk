@@ -11,6 +11,7 @@ const fixtureStrawberriesProductUuid = "11111111-1111-4111-8111-111111111111"
 const fixtureBlueberriesProductUuid = "22222222-2222-4222-8222-222222222222"
 const decoratedProductUuid = "33333333-3333-4333-8333-333333333333"
 const standardProductUuid = "44444444-4444-4444-8444-444444444444"
+const currentCategory = { categoryId: "category-id", retailerCategoryId: "retailer-category-id" }
 
 const readFixture = (): unknown => {
   const parsed = parseJson(fixtureText)
@@ -32,19 +33,13 @@ describe("category product page normalization", () => {
       expect(result.success.category).toEqual({
         categoryId: "sanitized-category-produce",
         name: "Fruits & Vegetables",
-        retailerCategoryId: "retailer-category-produce",
-        urlPath: "/aisles/fruits-vegetables"
+        retailerCategoryId: "retailer-category-produce"
       })
       expect(result.success.pagination.nextPageToken).toBe("sanitized-category-next-page-token")
       expect(result.success.pagination.totalProducts).toBe(19)
       expect(result.success.filters).toHaveLength(2)
       expect(result.success.filters[0]?.id).toBe("brand")
-      expect(result.success.filters[0]?.options[0]).toEqual({
-        count: 7,
-        id: "fresh-farms",
-        label: "Fresh Farms",
-        selected: true
-      })
+      expect(result.success.filters[0]?.options[0]).toEqual({ id: "fresh-farms", label: "Fresh Farms", selected: true })
       expect(result.success.products).toHaveLength(2)
       expect(result.success).not.toHaveProperty("productGroups")
 
@@ -75,10 +70,7 @@ describe("category product page normalization", () => {
   })
 
   it("omits optional filter and pagination fields when Voila omits them", () => {
-    const result = normalizeCategoryProductsResponse({
-      category: { categoryId: "category-id", retailerCategoryId: "retailer-category-id" },
-      productGroups: []
-    })
+    const result = normalizeCategoryProductsResponse({ additionalPageInfo: { currentCategory }, productGroups: [] })
 
     expect(Result.isSuccess(result)).toBe(true)
 
@@ -91,7 +83,7 @@ describe("category product page normalization", () => {
 
   it("keeps products from both category product arrays when Voila sends both", () => {
     const result = normalizeCategoryProductsResponse({
-      category: { categoryId: "category-id", retailerCategoryId: "retailer-category-id" },
+      additionalPageInfo: { currentCategory },
       productGroups: [
         {
           decoratedProducts: [
@@ -132,7 +124,10 @@ describe("category product page normalization", () => {
   })
 
   it("fails at the schema boundary when category metadata drifts", () => {
-    const result = parseCategoryProductsResponse({ category: { categoryId: "category-id" }, productGroups: [] })
+    const result = parseCategoryProductsResponse({
+      additionalPageInfo: { currentCategory: { categoryId: "category-id" } },
+      productGroups: []
+    })
 
     expect(Result.isFailure(result)).toBe(true)
 
@@ -142,28 +137,34 @@ describe("category product page normalization", () => {
     }
   })
 
-  it("fails at the schema boundary when filter counts are not non-negative integers", () => {
-    for (const count of [-1, 1.5]) {
-      const result = parseCategoryProductsResponse({
-        category: { categoryId: "category-id", retailerCategoryId: "retailer-category-id" },
-        filters: [{ id: "brand", label: "Brand", options: [{ count, id: "fresh-farms", label: "Fresh Farms" }] }],
-        productGroups: []
-      })
+  it("trims merchandiser whitespace from names but keeps filter option IDs verbatim", () => {
+    const result = parseCategoryProductsResponse({
+      additionalPageInfo: {
+        currentCategory: { ...currentCategory, name: "CLEARANCE " },
+        filters: [
+          {
+            attributes: [{ filterAttributeId: "Some Brand ", label: "Some Brand " }],
+            filterId: "brands",
+            label: "Brands"
+          }
+        ]
+      },
+      productGroups: []
+    })
 
-      expect(Result.isFailure(result)).toBe(true)
+    expect(Result.isSuccess(result)).toBe(true)
 
-      if (Result.isFailure(result)) {
-        expect(result.failure._tag).toBe("CategoryProductsResponseSchemaMismatch")
-      }
+    if (Result.isSuccess(result)) {
+      expect(result.success.category.name).toBe("CLEARANCE")
+      expect(result.success.filters[0]?.options).toEqual([{ id: "Some Brand ", label: "Some Brand" }])
     }
   })
 
   it("fails at the schema boundary when total product count is not a non-negative integer", () => {
     for (const totalProducts of [-1, 1.5]) {
       const result = parseCategoryProductsResponse({
-        category: { categoryId: "category-id", retailerCategoryId: "retailer-category-id" },
-        productGroups: [],
-        totalProducts
+        additionalPageInfo: { currentCategory: { ...currentCategory, productCount: totalProducts } },
+        productGroups: []
       })
 
       expect(Result.isFailure(result)).toBe(true)
@@ -176,7 +177,7 @@ describe("category product page normalization", () => {
 
   it("fails at the schema boundary when product fields drift", () => {
     const result = parseCategoryProductsResponse({
-      category: { categoryId: "category-id", retailerCategoryId: "retailer-category-id" },
+      additionalPageInfo: { currentCategory },
       productGroups: [
         {
           products: [

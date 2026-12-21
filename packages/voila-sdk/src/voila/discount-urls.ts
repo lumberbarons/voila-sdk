@@ -4,7 +4,7 @@ import { parseUnknown } from "../domain/parse.js"
 import { type DiscountedProductsInput, DiscountedProductsInputSchema } from "../domain/schemas/index.js"
 import { VOILA_BASE_URL } from "./urls.js"
 
-const PROMOTIONS_PATH = "/api/product-listing-pages/v1/pages/promotions"
+const PROMOTIONS_PATH = "/api/webproductpagews/v6/product-pages/promotions"
 const TAG_WEB = "web"
 
 export interface DiscountedProductsRequest {

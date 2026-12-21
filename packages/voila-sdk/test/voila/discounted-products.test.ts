@@ -81,7 +81,7 @@ const makeProduct = (
 })
 
 const makePromotionResponse = (products: ReadonlyArray<ReturnType<typeof makeProduct>>, nextPageToken?: string) => ({
-  ...(nextPageToken === undefined ? {} : { nextPageToken }),
+  ...(nextPageToken === undefined ? {} : { metadata: { nextPageToken } }),
   productGroups: [{ decoratedProducts: products, name: "Promotions", type: "promotion" }],
   totalProducts: products.length
 })
@@ -429,7 +429,7 @@ describe("discounted product normalization", () => {
 
     if (Result.isSuccess(request)) {
       expect(request.success.method).toBe("GET")
-      expect(request.success.url.pathname).toBe("/api/product-listing-pages/v1/pages/promotions")
+      expect(request.success.url.pathname).toBe("/api/webproductpagews/v6/product-pages/promotions")
       expect(request.success.url.searchParams.get("categoryId")).toBe("category-id")
       expect(request.success.url.searchParams.get("retailerCategoryId")).toBe("retailer-category-id")
       expect(request.success.url.searchParams.get("pageToken")).toBe("next-token")

@@ -1,4 +1,4 @@
-import { Effect, Match, Result } from "effect"
+import { Effect, Result } from "effect"
 
 import { parseUnknown } from "../domain/parse.js"
 import {
@@ -37,42 +37,38 @@ export type GetCompletedOrdersError =
 
 export type GetCompletedOrdersResult = VoilaJsonResult<NormalizedCompletedOrdersResult>
 
-const HOME_DELIVERY = "HOME_DELIVERY"
 const STANDARD_SLOT = "STANDARD"
 
-const normalizeSlot = (slot: RawCompletedOrderSlot) =>
-  Match.value(slot).pipe(
-    Match.when({ __typename: "ImportedOrderSlot" }, (imported) => ({
-      addressNickName: imported.name,
-      dates: { deliveryEndDate: imported.end, deliveryStartDate: imported.start, timeZoneId: imported.timeZone },
-      deliveryMethod: HOME_DELIVERY,
-      slotType: STANDARD_SLOT
-    })),
-    Match.when({ __typename: "InternalOrderSlot" }, (internal) => ({
-      addressNickName: internal.deliveryDestination.name,
-      ...(internal.carrier === undefined || internal.carrier === null ? {} : { carrierId: internal.carrier.carrierId }),
-      dates: {
-        deliveryEndDate: internal.end,
-        deliveryStartDate: internal.start,
-        timeZoneId: internal.deliveryDestination.address.timeZone
-      },
-      deliveryMethod: internal.deliveryDestination.deliveryMethod,
-      ...(internal.externalLocker === undefined || internal.externalLocker === null
-        ? {}
-        : { externalAddress: { externalCollectionPointId: internal.externalLocker.externalLockerId } }),
-      ...(internal.shippingGroupType === undefined ? {} : { shippingGroupType: internal.shippingGroupType }),
-      slotType: internal.type
-    })),
-    Match.exhaustive
-  )
+const isPresent = <A>(value: A | null | undefined): value is A => value !== undefined && value !== null
+
+const projectDelivery = ({
+  carrier,
+  deliveryMethod,
+  destination,
+  externalLocker
+}: RawCompletedOrderNode["delivery"]) => ({
+  ...(isPresent(destination?.name) ? { addressNickName: destination.name } : {}),
+  ...(isPresent(carrier) ? { carrierId: carrier.carrierId } : {}),
+  deliveryMethod,
+  ...(isPresent(externalLocker)
+    ? { externalAddress: { externalCollectionPointId: externalLocker.externalLockerId } }
+    : {})
+})
+
+const projectSlot = ({ shippingGroupType, timeWindow, type }: RawCompletedOrderSlot) => ({
+  dates: { deliveryEndDate: timeWindow.end, deliveryStartDate: timeWindow.start, timeZoneId: timeWindow.timeZone },
+  ...(isPresent(shippingGroupType) ? { shippingGroupType } : {}),
+  slotType: type ?? STANDARD_SLOT
+})
 
 const normalizeCompletedOrder = (order: RawCompletedOrderNode): NormalizedCompletedOrder => ({
-  ...normalizeSlot(order.slot),
+  ...projectDelivery(order.delivery),
+  ...projectSlot(order.slot),
   orderId: order.orderId,
   orderTotals: { totalPrice: order.prices.total },
-  ...(order.recurringOrderDefinition === undefined || order.recurringOrderDefinition === null
-    ? {}
-    : { recurringShoppingDefinition: { name: order.recurringOrderDefinition.name } }),
+  ...(isPresent(order.recurringOrderDefinition)
+    ? { recurringShoppingDefinition: { name: order.recurringOrderDefinition.name } }
+    : {}),
   regionId: order.region.regionId,
   retailerRegionId: order.region.retailerRegionId,
   status: order.status
@@ -103,7 +99,7 @@ export const normalizeCompletedOrdersResponse = (
 
 const graphqlError = (): CompletedOrdersGraphqlError => ({
   _tag: "CompletedOrdersGraphqlError",
-  message: "Voila completed orders returned a GraphQL error; account login may be required"
+  message: "Voila rejected the completed orders query; Voila's API may have changed, or account login may be required"
 })
 
 const completedOrdersUnavailable = (): CompletedOrdersUnavailableError => ({
@@ -123,11 +119,9 @@ const getCompletedOrdersConnection = (
     return Result.fail(graphqlError())
   }
 
-  if (response.data === undefined || response.data === null || response.data.completedOrders === null) {
-    return Result.fail(completedOrdersUnavailable())
-  }
+  const connection = response.data?.customer?.ordersCompleted
 
-  return Result.succeed(response.data.completedOrders)
+  return isPresent(connection) ? Result.succeed(connection) : Result.fail(completedOrdersUnavailable())
 }
 
 export const getCompletedOrders = (

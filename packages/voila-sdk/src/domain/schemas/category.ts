@@ -1,7 +1,17 @@
-import { Schema } from "effect"
+import { Schema, SchemaTransformation } from "effect"
 
 const NonEmptyTrimmedStringSchema = Schema.String.pipe(
   Schema.check(Schema.isTrimmed()),
+  Schema.check(Schema.isMinLength(1))
+)
+
+/**
+ * A name Voila's merchandisers typed. Stray surrounding whitespace is theirs to
+ * leave and ours to drop: rejecting it once cost every guest session, because
+ * one category on the homepage was called "CLEARANCE ".
+ */
+export const DisplayNameSchema = Schema.String.pipe(
+  Schema.decode(SchemaTransformation.trim()),
   Schema.check(Schema.isMinLength(1))
 )
 
@@ -41,7 +51,7 @@ export const RawCategorySchema: Schema.Codec<RawCategoryShape, RawCategoryShape>
       Schema.Array(Schema.suspend((): Schema.Codec<RawCategoryShape, RawCategoryShape> => RawCategorySchema))
     ),
     categoryId: NonEmptyTrimmedStringSchema,
-    name: NonEmptyTrimmedStringSchema,
+    name: DisplayNameSchema,
     retailerCategoryId: NonEmptyTrimmedStringSchema,
     urlPath: NonEmptyTrimmedStringSchema
   }).pipe(
@@ -68,7 +78,7 @@ export const RawCategoryEntrySchema = Schema.Struct({
   children: Schema.Array(NonEmptyTrimmedStringSchema),
   fullURLPath: NonEmptyTrimmedStringSchema,
   id: NonEmptyTrimmedStringSchema,
-  name: NonEmptyTrimmedStringSchema,
+  name: DisplayNameSchema,
   retailerId: NonEmptyTrimmedStringSchema
 }).pipe(
   Schema.check(

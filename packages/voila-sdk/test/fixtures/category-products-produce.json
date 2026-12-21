@@ -1,41 +1,46 @@
 {
-  "category": {
-    "categoryId": "sanitized-category-produce",
-    "name": "Fruits & Vegetables",
-    "retailerCategoryId": "retailer-category-produce",
-    "urlPath": "/aisles/fruits-vegetables"
-  },
-  "filters": [
-    {
-      "id": "brand",
-      "label": "Brand",
-      "options": [
-        {
-          "count": 7,
-          "id": "fresh-farms",
-          "label": "Fresh Farms",
-          "selected": true
-        },
-        {
-          "count": 3,
-          "id": "market-best",
-          "label": "Market Best"
-        }
-      ]
+  "additionalPageInfo": {
+    "currentCategory": {
+      "categoryId": "sanitized-category-produce",
+      "name": "Fruits & Vegetables",
+      "productCount": 19,
+      "retailerCategoryId": "retailer-category-produce"
     },
-    {
-      "id": "dietary",
-      "label": "Dietary",
-      "options": [
-        {
-          "id": "organic",
-          "label": "Organic",
-          "selected": false
-        }
-      ]
-    }
-  ],
-  "nextPageToken": "sanitized-category-next-page-token",
+    "filters": [
+      {
+        "attributes": [
+          {
+            "filterAttributeId": "fresh-farms",
+            "label": "Fresh Farms",
+            "selected": true
+          },
+          {
+            "filterAttributeId": "market-best",
+            "label": "Market Best",
+            "selected": false
+          }
+        ],
+        "filterId": "brand",
+        "label": "Brand",
+        "type": "RETAILER"
+      },
+      {
+        "attributes": [
+          {
+            "filterAttributeId": "organic",
+            "label": "Organic",
+            "selected": false
+          }
+        ],
+        "filterId": "dietary",
+        "label": "Dietary",
+        "type": "RETAILER"
+      }
+    ]
+  },
+  "metadata": {
+    "nextPageToken": "sanitized-category-next-page-token"
+  },
   "productGroups": [
     {
       "decoratedProducts": [
@@ -88,6 +93,5 @@
       ],
       "type": "standard"
     }
-  ],
-  "totalProducts": 19
+  ]
 }

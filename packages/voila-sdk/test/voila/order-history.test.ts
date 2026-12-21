@@ -16,50 +16,59 @@ import { respondingTransport, runWith } from "../helpers/transport.js"
 
 const completedOrdersResponse = {
   data: {
-    completedOrders: {
-      edges: [
-        {
-          node: {
-            orderId: "sanitized-order-id-1",
-            prices: { total: { amount: "42.50", currency: "CAD" } },
-            recurringOrderDefinition: { name: "Weekly staples" },
-            region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
-            slot: {
-              __typename: "InternalOrderSlot",
-              carrier: { carrierId: "sanitized-carrier-id" },
-              deliveryDestination: {
-                address: { timeZone: "America/Montreal" },
+    customer: {
+      ordersCompleted: {
+        edges: [
+          {
+            node: {
+              orderId: "sanitized-order-id-1",
+              prices: { total: { amount: "42.50", currency: "CAD" } },
+              recurringOrderDefinition: { name: "Weekly staples" },
+              region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
+              delivery: {
+                __typename: "HomeDelivery",
+                carrier: { carrierId: "sanitized-carrier-id" },
                 deliveryMethod: "HOME_DELIVERY",
-                name: "Home"
+                destination: { name: "Home" },
+                externalLocker: null
               },
-              end: "2026-06-20T11:00:00-04:00",
-              externalLocker: null,
-              shippingGroupType: "HOME_DELIVERY",
-              start: "2026-06-20T10:00:00-04:00",
-              type: "STANDARD"
-            },
-            status: "DELIVERED"
+              slot: {
+                shippingGroupType: "HOME_DELIVERY",
+                timeWindow: {
+                  end: "2026-06-20T11:00:00-04:00",
+                  start: "2026-06-20T10:00:00-04:00",
+                  timeZone: "America/Montreal"
+                },
+                type: "STANDARD"
+              },
+              status: "DELIVERED"
+            }
+          },
+          {
+            node: {
+              orderId: "sanitized-order-id-2",
+              prices: { total: { amount: "18.20", currency: "CAD" } },
+              recurringOrderDefinition: null,
+              region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
+              delivery: {
+                __typename: "HomeDelivery",
+                deliveryMethod: "HOME_DELIVERY",
+                destination: { name: "Imported order address" }
+              },
+              slot: {
+                timeWindow: {
+                  end: "2026-05-15T14:00:00-04:00",
+                  start: "2026-05-15T13:00:00-04:00",
+                  timeZone: "America/Montreal"
+                }
+              },
+              status: "DELIVERED"
+            }
           }
-        },
-        {
-          node: {
-            orderId: "sanitized-order-id-2",
-            prices: { total: { amount: "18.20", currency: "CAD" } },
-            recurringOrderDefinition: null,
-            region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
-            slot: {
-              __typename: "ImportedOrderSlot",
-              end: "2026-05-15T14:00:00-04:00",
-              name: "Imported order address",
-              start: "2026-05-15T13:00:00-04:00",
-              timeZone: "America/Montreal"
-            },
-            status: "DELIVERED"
-          }
-        }
-      ],
-      pageInfo: { endCursor: "sanitized-next-order-cursor", hasNextPage: true },
-      retentionPeriod: "ONE_YEAR"
+        ],
+        pageInfo: { endCursor: "sanitized-next-order-cursor", hasNextPage: true },
+        retentionPeriod: "ONE_YEAR"
+      }
     }
   }
 }
@@ -107,9 +116,10 @@ describe("completed order history", () => {
       Result.isSuccess(parsed) &&
       parsed.success.data !== undefined &&
       parsed.success.data !== null &&
-      parsed.success.data.completedOrders !== null
+      parsed.success.data.customer !== null &&
+      parsed.success.data.customer.ordersCompleted !== null
     ) {
-      const result = normalizeCompletedOrdersResponse(parsed.success.data.completedOrders)
+      const result = normalizeCompletedOrdersResponse(parsed.success.data.customer.ordersCompleted)
 
       expect(Result.isSuccess(result)).toBe(true)
 
@@ -142,33 +152,38 @@ describe("completed order history", () => {
   it("omits absent optional completed order fields", () => {
     const parsed = parseUnknown(RawCompletedOrdersGraphqlResponseSchema, {
       data: {
-        completedOrders: {
-          edges: [
-            null,
-            { node: null },
-            {
-              node: {
-                orderId: "sanitized-order-id-3",
-                prices: { total: { amount: "9.99", currency: "CAD" } },
-                region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
-                slot: {
-                  __typename: "InternalOrderSlot",
-                  carrier: null,
-                  deliveryDestination: {
-                    address: { timeZone: "America/Toronto" },
+        customer: {
+          ordersCompleted: {
+            edges: [
+              null,
+              { node: null },
+              {
+                node: {
+                  orderId: "sanitized-order-id-3",
+                  prices: { total: { amount: "9.99", currency: "CAD" } },
+                  region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
+                  delivery: {
+                    __typename: "HomeDelivery",
+                    carrier: null,
                     deliveryMethod: "CUSTOMER_COLLECTION",
-                    name: "Pickup"
+                    destination: null,
+                    externalLocker: { externalLockerId: "sanitized-locker-id" }
                   },
-                  end: "2026-04-10T12:00:00-04:00",
-                  externalLocker: { externalLockerId: "sanitized-locker-id" },
-                  start: "2026-04-10T11:00:00-04:00",
-                  type: "STANDARD"
-                },
-                status: "COLLECTED"
+                  slot: {
+                    shippingGroupType: null,
+                    timeWindow: {
+                      end: "2026-04-10T12:00:00-04:00",
+                      start: "2026-04-10T11:00:00-04:00",
+                      timeZone: "America/Toronto"
+                    },
+                    type: null
+                  },
+                  status: "COLLECTED"
+                }
               }
-            }
-          ],
-          pageInfo: { endCursor: null, hasNextPage: false }
+            ],
+            pageInfo: { endCursor: null, hasNextPage: false }
+          }
         }
       }
     })
@@ -179,9 +194,10 @@ describe("completed order history", () => {
       Result.isSuccess(parsed) &&
       parsed.success.data !== undefined &&
       parsed.success.data !== null &&
-      parsed.success.data.completedOrders !== null
+      parsed.success.data.customer !== null &&
+      parsed.success.data.customer.ordersCompleted !== null
     ) {
-      const result = normalizeCompletedOrdersResponse(parsed.success.data.completedOrders)
+      const result = normalizeCompletedOrdersResponse(parsed.success.data.customer.ordersCompleted)
 
       expect(Result.isSuccess(result)).toBe(true)
 
@@ -191,6 +207,8 @@ describe("completed order history", () => {
           externalAddress: { externalCollectionPointId: "sanitized-locker-id" },
           orderId: "sanitized-order-id-3"
         })
+        expect(result.success.orders[0]?.slotType).toBe("STANDARD")
+        expect(result.success.orders[0]).not.toHaveProperty("addressNickName")
         expect(result.success.orders[0]).not.toHaveProperty("carrierId")
         expect(result.success.orders[0]).not.toHaveProperty("recurringShoppingDefinition")
         expect(result.success.orders[0]).not.toHaveProperty("shippingGroupType")
@@ -250,15 +268,22 @@ describe("completed order history", () => {
   })
 
   it("returns typed errors when completed orders are unavailable in the GraphQL envelope", async () => {
-    const result = await runWith(
-      getCompletedOrders(makeSession(), {}),
-      respondingTransport(makeCompletedOrdersResponse(JSON.stringify({ data: { completedOrders: null } })))
-    )
+    for (const body of [
+      {},
+      { data: null },
+      { data: { customer: null } },
+      { data: { customer: { ordersCompleted: null } } }
+    ]) {
+      const result = await runWith(
+        getCompletedOrders(makeSession(), {}),
+        respondingTransport(makeCompletedOrdersResponse(JSON.stringify(body)))
+      )
 
-    expect(Result.isFailure(result)).toBe(true)
+      expect(Result.isFailure(result)).toBe(true)
 
-    if (Result.isFailure(result)) {
-      expect(result.failure._tag).toBe("CompletedOrdersUnavailable")
+      if (Result.isFailure(result)) {
+        expect(result.failure._tag).toBe("CompletedOrdersUnavailable")
+      }
     }
   })
 

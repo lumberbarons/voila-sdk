@@ -25,43 +25,47 @@ const sampleMetadata = {
 
 const completedOrdersResponse = {
   data: {
-    completedOrders: {
-      edges: [
-        {
-          node: {
-            orderId: "sanitized-order-id-1",
-            prices: { total: { amount: "44.00", currency: "CAD" } },
-            recurringOrderDefinition: null,
-            region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
-            slot: {
-              __typename: "ImportedOrderSlot",
-              end: "2026-06-15T10:00:00-04:00",
-              name: "Home",
-              start: "2026-06-15T09:00:00-04:00",
-              timeZone: "America/Montreal"
-            },
-            status: "DELIVERED"
+    customer: {
+      ordersCompleted: {
+        edges: [
+          {
+            node: {
+              orderId: "sanitized-order-id-1",
+              prices: { total: { amount: "44.00", currency: "CAD" } },
+              recurringOrderDefinition: null,
+              region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
+              delivery: { __typename: "HomeDelivery", deliveryMethod: "HOME_DELIVERY", destination: { name: "Home" } },
+              slot: {
+                timeWindow: {
+                  end: "2026-06-15T10:00:00-04:00",
+                  start: "2026-06-15T09:00:00-04:00",
+                  timeZone: "America/Montreal"
+                }
+              },
+              status: "DELIVERED"
+            }
+          },
+          {
+            node: {
+              orderId: "sanitized-order-id-2",
+              prices: { total: { amount: "12.00", currency: "CAD" } },
+              recurringOrderDefinition: null,
+              region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
+              delivery: { __typename: "HomeDelivery", deliveryMethod: "HOME_DELIVERY", destination: { name: "Home" } },
+              slot: {
+                timeWindow: {
+                  end: "2026-05-01T10:00:00-04:00",
+                  start: "2026-05-01T09:00:00-04:00",
+                  timeZone: "America/Montreal"
+                }
+              },
+              status: "DELIVERED"
+            }
           }
-        },
-        {
-          node: {
-            orderId: "sanitized-order-id-2",
-            prices: { total: { amount: "12.00", currency: "CAD" } },
-            recurringOrderDefinition: null,
-            region: { regionId: "region-id", retailerRegionId: "retailer-region-id" },
-            slot: {
-              __typename: "ImportedOrderSlot",
-              end: "2026-05-01T10:00:00-04:00",
-              name: "Home",
-              start: "2026-05-01T09:00:00-04:00",
-              timeZone: "America/Montreal"
-            },
-            status: "DELIVERED"
-          }
-        }
-      ],
-      pageInfo: { endCursor: null, hasNextPage: false },
-      retentionPeriod: "P1Y"
+        ],
+        pageInfo: { endCursor: null, hasNextPage: false },
+        retentionPeriod: "P1Y"
+      }
     }
   }
 }

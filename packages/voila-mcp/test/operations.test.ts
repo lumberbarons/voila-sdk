@@ -41,27 +41,34 @@ const sessionPath = StateFilePathSchema.make("/tmp/voila-session.json")
 
 const completedOrdersResponse = JSON.stringify({
   data: {
-    completedOrders: {
-      edges: [
-        {
-          node: {
-            orderId: "sanitized-order-id-1",
-            prices: { total: { amount: "42.50", currency: "CAD" } },
-            recurringOrderDefinition: null,
-            region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
-            slot: {
-              __typename: "ImportedOrderSlot",
-              end: "2026-05-15T14:00:00-04:00",
-              name: "Imported order address",
-              start: "2026-05-15T13:00:00-04:00",
-              timeZone: "America/Montreal"
-            },
-            status: "DELIVERED"
+    customer: {
+      ordersCompleted: {
+        edges: [
+          {
+            node: {
+              orderId: "sanitized-order-id-1",
+              prices: { total: { amount: "42.50", currency: "CAD" } },
+              recurringOrderDefinition: null,
+              region: { regionId: "sanitized-region-id", retailerRegionId: "sanitized-retailer-region-id" },
+              delivery: {
+                __typename: "HomeDelivery",
+                deliveryMethod: "HOME_DELIVERY",
+                destination: { name: "Imported order address" }
+              },
+              slot: {
+                timeWindow: {
+                  end: "2026-05-15T14:00:00-04:00",
+                  start: "2026-05-15T13:00:00-04:00",
+                  timeZone: "America/Montreal"
+                }
+              },
+              status: "DELIVERED"
+            }
           }
-        }
-      ],
-      pageInfo: { endCursor: "sanitized-next-order-cursor", hasNextPage: true },
-      retentionPeriod: "P1Y"
+        ],
+        pageInfo: { endCursor: "sanitized-next-order-cursor", hasNextPage: true },
+        retentionPeriod: "P1Y"
+      }
     }
   }
 })
@@ -471,7 +478,7 @@ describe("Voila MCP operations", () => {
     )
 
     expect(result.ok).toBe(true)
-    expect(paths).toEqual(["/api/product-listing-pages/v1/pages/promotions"])
+    expect(paths).toEqual(["/api/webproductpagews/v6/product-pages/promotions"])
 
     if (result.ok) {
       expect(result.value).toMatchObject({
